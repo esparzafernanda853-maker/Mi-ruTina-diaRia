@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi Rutina Diaria — Calendario y Organización</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Nunito & Quicksand para estética cálida y redondeada -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Tone.js para sonidos suaves de notificación -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Nunito', 'sans-serif'],
+            display: ['Quicksand', 'sans-serif'],
+          },
+          colors: {
+            cream: {
+              50: '#FDFBF7',
+              100: '#FAF5EC',
+              200: '#F3E9D8',
+              300: '#E6D5BC',
+            },
+            pastel: {
+              peach: '#FFE5D9',
+              peachDark: '#C96A4B',
+              mint: '#DCECE4',
+              mintDark: '#4D7C6B',
+              lavender: '#EDE7F6',
+              lavenderDark: '#735DA5',
+              sky: '#DCE6EC',
+              skyDark: '#4E6E81',
+              butter: '#F9E8C9',
+              butterDark: '#B38436',
+              rose: '#FCE4EC',
+              roseDark: '#C25E7E',
+              sage: '#E9DFD3',
+              sageDark: '#7C6855',
+            }
+          },
+          boxShadow: {
+            'soft': '0 10px 25px -5px rgba(138, 114, 92, 0.08), 0 8px 10px -6px rgba(138, 114, 92, 0.04)',
+            'card': '0 4px 14px rgba(120, 100, 80, 0.06)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FDFBF7;
+      color: #4A4036;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Scrollbar suave y pastel */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FAF5EC;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #E0D2BE;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #CBB89E;
+    }
+
+    /* Animaciones suaves */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 5s ease-in-out infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.15); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+    .pulse-ring::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: inherit;
+      background-color: currentColor;
+      z-index: -1;
+      animation: pulseRing 2s infinite;
+    }
+
+    .dragging {
+      opacity: 0.55;
+      transform: scale(0.98);
+    }
+
+    .drop-target {
+      border: 2px dashed #D97B59 !important;
+      background-color: #FFF9F5 !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-pastel-peach selection:text-pastel-peachDark">
+
+  <!-- Barra de Navegación Superior -->
+  <header class="sticky top-0 z-30 bg-cream-50/90 backdrop-blur-md border-b border-cream-200 px-4 py-3">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo / Título -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('cover')">
+        <div class="w-10 h-10 rounded-2xl bg-pastel-peach flex items-center justify-center text-pastel-peachDark shadow-sm">
+          <i data-lucide="sun" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-lg sm:text-xl text-[#3E342B] leading-tight">Mi Rutina Diaria</h1>
+          <p class="text-xs text-[#8C7B6B] hidden sm:block">Calendario Diario y Organización Personal</p>
+        </div>
+      </div>
+
+      <!-- Pestañas de Navegación -->
+      <nav class="flex items-center bg-cream-100 p-1 rounded-2xl border border-cream-200">
+        <button id="nav-cover" onclick="switchView('cover')" class="px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>Portada</span>
+        </button>
+        <button id="nav-agenda" onclick="switchView('agenda')" class="px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5">
+          <i data-lucide="calendar-heart" class="w-4 h-4"></i>
+          <span>Agenda Interactiva</span>
+        </button>
+        <button id="nav-notifications" onclick="switchView('notifications')" class="px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 relative">
+          <i data-lucide="bell-ring" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Avisos</span>
+          <span id="notif-badge" class="bg-pastel-peachDark text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- =========================================================
+         VISTA 1: PORTADA VISUAL PRINCIPAL
+         ========================================================= -->
+    <section id="view-cover" class="space-y-8">
+      <!-- Banner / Póster Inspirado en la Portada Pastel -->
+      <div id="poster-container" class="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#FFF9F2] via-[#FAF3E8] to-[#F5EBE0] border-2 border-[#EADBC8] p-6 sm:p-10 shadow-soft">
+        <!-- Elementos decorativos suaves -->
+        <div class="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-pastel-peach/50 blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-pastel-mint/60 blur-2xl pointer-events-none"></div>
+        <div class="absolute top-1/2 right-10 w-32 h-32 rounded-full bg-pastel-lavender/50 blur-xl pointer-events-none"></div>
+
+        <div class="relative z-10 text-center max-w-3xl mx-auto space-y-4">
+          <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/80 border border-cream-200 text-xs font-bold uppercase tracking-wider text-pastel-peachDark shadow-sm">
+            <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+            Calendario Diario y Organización
+          </span>
+
+          <h2 class="font-display font-extrabold text-3xl sm:text-5xl text-[#3A3027] tracking-tight">
+            MI RUTINA DIARIA
+          </h2>
+
+          <p class="text-base sm:text-lg font-semibold text-[#7A6A5B]">
+            Trabajo • Estudio • Orden • Autocuidado y Tiempo Libre
+          </p>
+
+          <!-- Píldoras temáticas generales de la portada -->
+          <div class="flex flex-wrap justify-center gap-2.5 pt-2">
+            <span class="px-3.5 py-1.5 rounded-2xl bg-pastel-peach text-pastel-peachDark text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm">
+              💼 Trabajo Enfocado
+            </span>
+            <span class="px-3.5 py-1.5 rounded-2xl bg-pastel-lavender text-pastel-lavenderDark text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm">
+              📚 Estudio y Aprendizaje
+            </span>
+            <span class="px-3.5 py-1.5 rounded-2xl bg-pastel-mint text-pastel-mintDark text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm">
+              🧹 Limpieza y Orden
+            </span>
+            <span class="px-3.5 py-1.5 rounded-2xl bg-pastel-sky text-pastel-skyDark text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm">
+              🌿 Tiempo Libre y Descanso
+            </span>
+          </div>
+
+          <!-- Botones principales de acción en portada -->
+          <div class="flex flex-wrap items-center justify-center gap-4 pt-6">
+            <button onclick="switchView('agenda')" class="px-7 py-4 rounded-2xl bg-[#D97B59] hover:bg-[#C66A48] text-white font-display font-bold text-base sm:text-lg shadow-lg shadow-[#D97B59]/25 transition-all transform hover:-translate-y-0.5 flex items-center gap-2.5">
+              <i data-lucide="play-circle" class="w-5 h-5"></i>
+              <span>Entrar a la Agenda Interactiva</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mini Vista Previa Visual del Mapa del Día dentro de la portada -->
+        <div class="relative z-10 mt-10 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-4xl mx-auto">
+          <div class="bg-white/85 backdrop-blur-sm p-4 rounded-2xl border border-cream-200 text-center shadow-card">
+            <div class="w-10 h-10 mx-auto mb-2 rounded-xl bg-pastel-butter text-pastel-butterDark flex items-center justify-center text-xl">🌅</div>
+            <p class="font-bold text-sm text-[#3E342B]">Mañana Activa</p>
+            <p class="text-xs text-[#8C7B6B] mt-0.5">Despertar, Trabajo y Almuerzo</p>
+          </div>
+          <div class="bg-white/85 backdrop-blur-sm p-4 rounded-2xl border border-cream-200 text-center shadow-card">
+            <div class="w-10 h-10 mx-auto mb-2 rounded-xl bg-pastel-lavender text-pastel-lavenderDark flex items-center justify-center text-xl">📖</div>
+            <p class="font-bold text-sm text-[#3E342B]">Enfoque & Orden</p>
+            <p class="text-xs text-[#8C7B6B] mt-0.5">Sesión de Estudio y Limpieza</p>
+          </div>
+          <div class="bg-white/85 backdrop-blur-sm p-4 rounded-2xl border border-cream-200 text-center shadow-card">
+            <div class="w-10 h-10 mx-auto mb-2 rounded-xl bg-pastel-peach text-pastel-peachDark flex items-center justify-center text-xl">💻</div>
+            <p class="font-bold text-sm text-[#3E342B]">Tarde Productiva</p>
+            <p class="text-xs text-[#8C7B6B] mt-0.5">Comida y Bloque de Trabajo</p>
+          </div>
+          <div class="bg-white/85 backdrop-blur-sm p-4 rounded-2xl border border-cream-200 text-center shadow-card">
+            <div class="w-10 h-10 mx-auto mb-2 rounded-xl bg-pastel-sky text-pastel-skyDark flex items-center justify-center text-xl">🌙</div>
+            <p class="font-bold text-sm text-[#3E342B]">Cierre y Calma</p>
+            <p class="text-xs text-[#8C7B6B] mt-0.5">Ducha y Descanso Nocturno</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque Dedicado: Significado de Cada Color Pastel -->
+      <div class="bg-white rounded-3xl border border-cream-200 p-6 shadow-card space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-cream-100 pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-pastel-lavender text-pastel-lavenderDark flex items-center justify-center">
+              <i data-lucide="palette" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-display font-extrabold text-lg text-[#3E342B]">Código de Colores de tu Rutina</h3>
+              <p class="text-xs text-[#8C7B6B]">Identifica rápidamente el propósito de cada bloque de tu día</p>
+            </div>
+          </div>
+        </div>
+        <div id="cover-color-guide-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Renderizado dinámicamente desde COLOR_THEMES -->
+        </div>
+      </div>
+
+      <!-- Resumen rápido de progreso de hoy -->
+      <div class="bg-white rounded-3xl border border-cream-200 p-6 shadow-card flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-pastel-mint text-pastel-mintDark flex items-center justify-center font-display font-extrabold text-xl" id="cover-percent">0%</div>
+          <div>
+            <h3 class="font-display font-bold text-lg text-[#3E342B]">Progreso de tu rutina de hoy</h3>
+            <p class="text-sm text-[#8C7B6B]" id="cover-summary-text">0 de 13 bloques completados. ¡Toca cualquier bloque en tu agenda para empezar!</p>
+          </div>
+        </div>
+        <button onclick="switchView('agenda')" class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-pastel-mint text-pastel-mintDark hover:bg-[#d2ece0] font-bold text-sm transition-colors">
+          Ir a mis bloques →
+        </button>
+      </div>
+    </section>
+
+
+    <!-- =========================================================
+         VISTA 2: AGENDA INTERACTIVA DE BLOQUES
+         ========================================================= -->
+    <section id="view-agenda" class="hidden space-y-6">
+
+      <!-- Barra de Herramientas de la Agenda: Selector de Día, Progreso y Reinicio -->
+      <div class="bg-white rounded-3xl border border-cream-200 p-4 sm:p-6 shadow-card space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <!-- Selector de Días de la Semana -->
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#9A8978] block mb-2">Selecciona el día de planificación</span>
+            <div class="flex flex-wrap gap-1.5" id="day-selector">
+              <!-- Generado dinámicamente por JS -->
+            </div>
+          </div>
+
+          <!-- Acciones Rápidas -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="openAddBlockModal()" class="px-4 py-2.5 rounded-2xl bg-[#D97B59] hover:bg-[#C66A48] text-white font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center gap-1.5">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Nuevo / Múltiples Bloques</span>
+            </button>
+
+            <button onclick="resetDayCheckmarks()" class="px-4 py-2.5 rounded-2xl bg-cream-100 hover:bg-cream-200 text-[#5C4E41] border border-cream-200 font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5" title="Desmarca todas las tareas completadas sin borrar tus ediciones">
+              <i data-lucide="rotate-ccw" class="w-4 h-4 text-pastel-peachDark"></i>
+              <span>Reiniciar checkmarks del día</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector de Múltiples Rutinas / Secciones (Personal, Académico, Trabajo, etc.) -->
+        <div class="pt-3 border-t border-cream-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2" id="routine-tabs-container">
+            <!-- Generado dinámicamente por JS -->
+          </div>
+          <button onclick="openNewSectionModal()" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-pastel-lavender/70 hover:bg-pastel-lavender text-pastel-lavenderDark font-bold text-xs flex items-center gap-1.5 transition-all">
+            <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+            <span>+ Nueva Sección / Rutina</span>
+          </button>
+        </div>
+
+        <!-- Leyenda de Significado de Colores (y Filtro rápido) -->
+        <div class="pt-3 border-t border-cream-100">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#8C7B6B] flex items-center gap-1.5">
+              <i data-lucide="palette" class="w-3.5 h-3.5 text-pastel-peachDark"></i>
+              Significado de cada color (toca para filtrar):
+            </span>
+            <button id="clear-color-filter-btn" onclick="setColorFilter('all')" class="hidden text-xs font-bold text-pastel-peachDark hover:underline">
+              Mostrar todos los colores ×
+            </button>
+          </div>
+          <div id="color-legend-bar" class="flex flex-wrap gap-2">
+            <!-- Renderizado dinámicamente -->
+          </div>
+        </div>
+
+        <!-- Barra de Progreso General del Día -->
+        <div class="pt-2 border-t border-cream-100">
+          <div class="flex items-center justify-between text-xs sm:text-sm font-bold mb-1.5">
+            <span class="text-[#6E5F51]" id="agenda-day-label">Rutina del Lunes</span>
+            <span class="text-pastel-mintDark" id="agenda-progress-text">0 / 13 completadas (0%)</span>
+          </div>
+          <div class="w-full h-3 bg-cream-100 rounded-full overflow-hidden p-0.5 border border-cream-200">
+            <div id="agenda-progress-bar" class="h-full bg-gradient-to-r from-[#88C9A1] to-[#5EA87E] rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instrucción sutil para el usuario -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-2 text-xs text-[#8C7B6B]">
+        <p class="flex items-center gap-1.5">
+          <i data-lucide="mouse-pointer-click" class="w-4 h-4 text-pastel-peachDark"></i>
+          <span>Toca cualquier tarjeta para abrir su <strong>desglose de pasos y temporizador</strong>, o usa los botones para editar/reordenar.</span>
+        </p>
+        <span class="italic">Guardado automático activo ✓</span>
+      </div>
+
+      <!-- Lista de Bloques de Actividades -->
+      <div id="blocks-list" class="space-y-3.5">
+        <!-- Renderizado dinámicamente -->
+      </div>
+    </section>
+
+
+    <!-- =========================================================
+         VISTA 3: CENTRO DE NOTIFICACIONES Y RECORDATORIOS
+         ========================================================= -->
+    <section id="view-notifications" class="hidden space-y-6">
+      <div class="bg-white rounded-3xl border border-cream-200 p-6 shadow-card space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-cream-100 pb-4">
+          <div>
+            <h2 class="font-display font-extrabold text-xl text-[#3A3027]">Centro de Avisos y Recordatorios</h2>
+            <p class="text-xs sm:text-sm text-[#8C7B6B]">Configura alertas visuales, sonidos suaves y notificaciones del navegador.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="requestBrowserNotificationPermission()" class="px-4 py-2.5 rounded-2xl bg-pastel-lavender text-pastel-lavenderDark hover:bg-[#e2d8f3] font-bold text-xs sm:text-sm flex items-center gap-2 transition-all">
+              <i data-lucide="bell" class="w-4 h-4"></i>
+              <span id="browser-notif-status">Activar Notificaciones Web</span>
+            </button>
+            <button onclick="testNotificationSound()" class="px-4 py-2.5 rounded-2xl bg-pastel-peach text-pastel-peachDark hover:bg-[#fbd5c4] font-bold text-xs sm:text-sm flex items-center gap-2 transition-all">
+              <i data-lucide="volume-2" class="w-4 h-4"></i>
+              <span>Probar Aviso</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Opciones Generales de Alerta -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label class="flex items-center justify-between p-4 rounded-2xl bg-cream-50 border border-cream-200 cursor-pointer">
+            <div>
+              <p class="font-bold text-sm text-[#3A3027]">Sonido suave de campana</p>
+              <p class="text-xs text-[#8C7B6B]">Reproduce una melodía tranquila al iniciar un bloque</p>
+            </div>
+            <input type="checkbox" id="toggle-sound" checked onchange="saveSettings()" class="w-5 h-5 accent-[#D97B59] rounded">
+          </label>
+
+          <label class="flex items-center justify-between p-4 rounded-2xl bg-cream-50 border border-cream-200 cursor-pointer">
+            <div>
+              <p class="font-bold text-sm text-[#3A3027]">Alertas visuales en pantalla</p>
+              <p class="text-xs text-[#8C7B6B]">Muestra un banner flotante dentro de la app</p>
+            </div>
+            <input type="checkbox" id="toggle-banner" checked onchange="saveSettings()" class="w-5 h-5 accent-[#D97B59] rounded">
+          </label>
+        </div>
+
+        <!-- Lista de Avisos por Actividad -->
+        <div class="space-y-3 pt-2">
+          <h3 class="font-display font-bold text-base text-[#3A3027]">Recordatorios programados en esta sección</h3>
+          <div id="notifications-list" class="space-y-2.5">
+            <!-- Renderizado dinámicamente -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+
+  <!-- =========================================================
+       MODAL / PANEL DE DESGLOSE INTERACTIVO DE ACTIVIDAD
+       ========================================================= -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-[#3A3027]/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-cream-50 w-full max-w-2xl rounded-[2rem] border-2 border-cream-200 shadow-2xl overflow-hidden my-auto animate-fadeIn">
+      <!-- Cabecera del Modal -->
+      <div id="detail-header" class="p-5 sm:p-6 bg-pastel-peach/60 border-b border-cream-200 flex items-start justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div id="detail-icon" class="w-12 h-12 rounded-2xl bg-white/90 flex items-center justify-center text-2xl shadow-sm">📚</div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="detail-time-badge" class="px-2.5 py-0.5 rounded-full bg-white/90 text-xs font-extrabold text-[#5C4E41]">10:00 – 10:50</span>
+              <span id="detail-duration-badge" class="px-2.5 py-0.5 rounded-full bg-white/70 text-xs font-bold text-[#7A6A5B]">45–50 min</span>
+            </div>
+            <h3 id="detail-title" class="font-display font-extrabold text-xl sm:text-2xl text-[#3A3027] mt-1">Estudio Inglés B1</h3>
+          </div>
+        </div>
+        <button onclick="closeDetailModal()" class="p-2 rounded-xl bg-white/80 hover:bg-white text-[#5C4E41] transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Cuerpo del Desglose -->
+      <div class="p-5 sm:p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+
+        <!-- Temporizador de Enfoque Rápido del Bloque -->
+        <div class="bg-white rounded-2xl border border-cream-200 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-pastel-sky text-pastel-skyDark flex items-center justify-center">
+              <i data-lucide="timer" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-[#8C7B6B]">Temporizador del bloque</p>
+              <p id="timer-display" class="font-display font-extrabold text-2xl text-[#3A3027]">25:00</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="timer-toggle-btn" onclick="toggleBlockTimer()" class="px-4 py-2 rounded-xl bg-pastel-mint text-pastel-mintDark hover:bg-[#cbe9db] font-bold text-xs sm:text-sm flex items-center gap-1.5">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              <span>Iniciar</span>
+            </button>
+            <button onclick="resetBlockTimer()" class="px-3 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-[#6E5F51] font-bold text-xs sm:text-sm">
+              Reiniciar
+            </button>
+          </div>
+        </div>
+
+        <!-- Notas Rápidas de la Actividad -->
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-[#8C7B6B] mb-1.5">Notas rápidas o enfoque clave</label>
+          <textarea id="detail-notes" rows="2" onchange="updateDetailNotes()" placeholder="Escribe recordatorios, materiales o metas para este bloque..." class="w-full rounded-2xl bg-white border border-cream-200 p-3 text-sm text-[#4A4036] focus:outline-none focus:border-[#D97B59]"></textarea>
+        </div>
+
+        <!-- Lista de Sub-pasos / Micro-bloques -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-display font-extrabold text-base text-[#3A3027] flex items-center gap-2">
+              <i data-lucide="list-checks" class="w-4 h-4 text-pastel-peachDark"></i>
+              <span>Desglose de Sub-pasos</span>
+            </h4>
+            <span id="substeps-counter" class="text-xs font-bold text-pastel-mintDark bg-pastel-mint px-2.5 py-1 rounded-full">0/0 listos</span>
+          </div>
+
+          <div id="substeps-list" class="space-y-2">
+            <!-- Sub-pasos renderizados por JS -->
+          </div>
+
+          <!-- Formulario para agregar nuevo sub-paso -->
+          <form onsubmit="addSubstep(event)" class="flex flex-col sm:flex-row gap-2 pt-2">
+            <input type="text" id="new-substep-title" required placeholder="Ej. 10 min Vocabulario o Repaso..." class="flex-1 rounded-xl bg-white border border-cream-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#D97B59]">
+            <input type="text" id="new-substep-time" placeholder="15 min" class="w-full sm:w-28 rounded-xl bg-white border border-cream-200 px-3 py-2.5 text-sm focus:outline-none focus:border-[#D97B59]">
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#D97B59] hover:bg-[#C66A48] text-white font-bold text-sm flex items-center justify-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Agregar</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Configuración de Aviso de este Bloque -->
+        <div class="bg-white rounded-2xl border border-cream-200 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm text-[#3A3027] flex items-center gap-2">
+              <i data-lucide="bell-ring" class="w-4 h-4 text-pastel-peachDark"></i>
+              <span>Aviso para esta actividad</span>
+            </span>
+            <input type="checkbox" id="detail-notif-enabled" onchange="updateDetailNotificationSettings()" class="w-5 h-5 accent-[#D97B59]">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block font-bold text-[#8C7B6B] mb-1">Anticipación del aviso</label>
+              <select id="detail-notif-advance" onchange="updateDetailNotificationSettings()" class="w-full rounded-xl bg-cream-50 border border-cream-200 p-2 font-semibold text-[#4A4036]">
+                <option value="0">Justo a la hora de inicio</option>
+                <option value="5">5 minutos antes</option>
+                <option value="10">10 minutos antes</option>
+                <option value="15">15 minutos antes</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2 pt-4 sm:pt-5">
+              <input type="checkbox" id="detail-notif-end" onchange="updateDetailNotificationSettings()" class="w-4 h-4 accent-[#D97B59]">
+              <label for="detail-notif-end" class="font-semibold text-[#5C4E41]">Avisar también al terminar el bloque</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pie del Modal -->
+      <div class="p-4 sm:px-6 bg-white border-t border-cream-200 flex flex-wrap items-center justify-between gap-2">
+        <button onclick="openEditBlockModalFromDetail()" class="px-4 py-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-[#5C4E41] font-bold text-xs sm:text-sm flex items-center gap-1.5">
+          <i data-lucide="edit-3" class="w-4 h-4"></i>
+          <span>Editar horario / nombre</span>
+        </button>
+
+        <button id="detail-complete-btn" onclick="toggleCompleteFromDetail()" class="px-5 py-2.5 rounded-xl bg-[#D97B59] text-white font-bold text-xs sm:text-sm flex items-center gap-2">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          <span>Marcar como Hecha</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =========================================================
+       MODAL PARA CREAR / EDITAR UNO O VARIOS BLOQUES DE ACTIVIDAD
+       ========================================================= -->
+  <div id="edit-block-modal" class="fixed inset-0 z-50 hidden bg-[#3A3027]/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-cream-50 w-full max-w-xl rounded-[2rem] border-2 border-cream-200 shadow-2xl p-6 space-y-5 my-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="edit-modal-heading" class="font-display font-extrabold text-xl text-[#3A3027]">Editar Actividad</h3>
+          <p id="edit-modal-sub" class="text-xs text-[#8C7B6B]">Configura el horario y el significado de color del bloque.</p>
+        </div>
+        <button onclick="closeEditBlockModal()" class="p-2 rounded-xl hover:bg-cream-200 text-[#5C4E41]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Selector de Modo: Bloque Individual vs Crear Varios a la Vez -->
+      <div id="creation-mode-tabs" class="grid grid-cols-2 gap-2 bg-cream-100 p-1 rounded-2xl border border-cream-200">
+        <button type="button" id="mode-btn-single" onclick="switchCreationMode('single')" class="py-2 rounded-xl text-xs font-extrabold bg-white text-[#3A3027] shadow-sm transition-all">
+          1 Bloque Detallado
+        </button>
+        <button type="button" id="mode-btn-batch" onclick="switchCreationMode('batch')" class="py-2 rounded-xl text-xs font-extrabold text-[#8C7B6B] transition-all">
+          + Varios Bloques a la vez
+        </button>
+      </div>
+
+      <!-- FORMULARIO MODO INDIVIDUAL -->
+      <form id="single-block-form" onsubmit="saveBlockForm(event)" class="space-y-4">
+        <input type="hidden" id="edit-block-id">
+
+        <div class="grid grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#8C7B6B] mb-1">Ícono</label>
+            <input type="text" id="edit-block-icon" maxlength="4" value="✨" class="w-full text-center text-xl rounded-xl bg-white border border-cream-200 py-2">
+          </div>
+          <div class="col-span-3">
+            <label class="block text-xs font-bold text-[#8C7B6B] mb-1">Nombre de la actividad</label>
+            <input type="text" id="edit-block-title" required placeholder="Ej. Estudio Inglés B1" class="w-full rounded-xl bg-white border border-cream-200 px-3.5 py-2.5 text-sm font-semibold">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#8C7B6B] mb-1">Hora inicio</label>
+            <input type="time" id="edit-block-start" required class="w-full rounded-xl bg-white border border-cream-200 px-3 py-2 text-sm font-bold">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#8C7B6B] mb-1">Hora fin</label>
+            <input type="time" id="edit-block-end" required class="w-full rounded-xl bg-white border border-cream-200 px-3 py-2 text-sm font-bold">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#8C7B6B] mb-1">Duración est.</label>
+            <input type="text" id="edit-block-duration" placeholder="30–45 min" class="w-full rounded-xl bg-white border border-cream-200 px-3 py-2 text-sm font-semibold">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#8C7B6B] mb-1.5">Categoría / Significado del Color</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="color-picker-group">
+            <!-- Generado dinámicamente con el significado de cada color -->
+          </div>
+          <input type="hidden" id="edit-block-color" value="peach">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-cream-200">
+          <button type="button" onclick="closeEditBlockModal()" class="px-4 py-2.5 rounded-xl bg-cream-100 text-[#5C4E41] font-bold text-sm">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#D97B59] hover:bg-[#C66A48] text-white font-bold text-sm shadow-sm">Guardar Cambios</button>
+        </div>
+      </form>
+
+      <!-- FORMULARIO MODO MÚLTIPLE (CREAR VARIOS A LA VEZ) -->
+      <form id="batch-blocks-form" onsubmit="saveBatchBlocksForm(event)" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-[#6E5F51]">Agrega varias filas y créalas todas juntas en esta sección:</span>
+          <button type="button" onclick="addBatchRow()" class="px-3 py-1.5 rounded-xl bg-pastel-mint text-pastel-mintDark font-bold text-xs flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Añadir fila
+          </button>
+        </div>
+
+        <div id="batch-rows-container" class="space-y-2.5 max-h-[45vh] overflow-y-auto pr-1">
+          <!-- Filas dinámicas -->
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-cream-200">
+          <button type="button" onclick="closeEditBlockModal()" class="px-4 py-2.5 rounded-xl bg-cream-100 text-[#5C4E41] font-bold text-sm">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#D97B59] hover:bg-[#C66A48] text-white font-bold text-sm shadow-sm">Crear Todos los Bloques</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- =========================================================
+       MODAL PARA CREAR / EDITAR SECCIÓN DE RUTINA (PERSONAL, ACADÉMICO, ETC.)
+       ========================================================= -->
+  <div id="section-modal" class="fixed inset-0 z-50 hidden bg-[#3A3027]/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-cream-50 w-full max-w-md rounded-[2rem] border-2 border-cream-200 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-extrabold text-xl text-[#3A3027]">Nueva Sección / Rutina</h3>
+        <button onclick="closeSectionModal()" class="p-2 rounded-xl hover:bg-cream-200 text-[#5C4E41]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-[#8C7B6B]">Crea espacios separados para organizar tu vida (ej. Académico, Personal, Gimnasio, Proyecto).</p>
+      <form onsubmit="createNewSection(event)" class="space-y-4">
+        <div class="grid grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#8C7B6B] mb-1">Ícono</label>
+            <input type="text" id="new-section-icon" maxlength="4" value="🎓" class="w-full text-center text-xl rounded-xl bg-white border border-cream-200 py-2">
+          </div>
+          <div class="col-span-3">
+            <label class="block text-xs font-bold text-[#8C7B6B] mb-1">Nombre de la sección</label>
+            <input type="text" id="new-section-name" required placeholder="Ej. Académico / Universidad" class="w-full rounded-xl bg-white border border-cream-200 px-3.5 py-2.5 text-sm font-semibold">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#8C7B6B] mb-1">Plantilla inicial</label>
+          <select id="new-section-template" class="w-full rounded-xl bg-white border border-cream-200 px-3 py-2.5 text-sm font-semibold text-[#4A4036]">
+            <option value="empty">Vacía (para agregar mis propios bloques)</option>
+            <option value="academic">Plantilla Académica (Clases, Estudio, Repaso)</option>
+            <option value="personal">Plantilla Personal (Hogar, Salud, Hobbies)</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSectionModal()" class="px-4 py-2 rounded-xl bg-cream-100 text-[#5C4E41] font-bold text-sm">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#D97B59] text-white font-bold text-sm">Crear Sección</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- =========================================================
+       TOAST / BANNER FLOTANTE DE NOTIFICACIONES Y FEEDBACK
+       ========================================================= -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+
+  <script>
+    // =========================================================================
+    // 1. DATOS INICIALES Y SIGNIFICADO DE COLORES PASTEL (INSPIRADO EN LA IMAGEN)
+    // =========================================================================
+    const DAYS_OF_WEEK = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+    const COLOR_THEMES = {
+      peach:    { label: 'Enfoque / Trabajo',           desc: 'Tareas laborales, proyectos y productividad.', dot: '#D97B59', bg: 'bg-pastel-peach/70',    border: 'border-[#E8B49E]', badge: 'bg-white text-pastel-peachDark',    accent: '#D97B59' },
+      lavender: { label: 'Estudio y Aprendizaje',       desc: 'Clases, idiomas, lectura y formación.',       dot: '#735DA5', bg: 'bg-pastel-lavender/75', border: 'border-[#D4C6EC]', badge: 'bg-white text-pastel-lavenderDark', accent: '#735DA5' },
+      mint:     { label: 'Tiempo Libre & Hobbies',      desc: 'Ocio creativo, música y desconexión.',        dot: '#5B8E7D', bg: 'bg-pastel-mint/75',     border: 'border-[#B2D3C6]', badge: 'bg-white text-pastel-mintDark',     accent: '#4D7C6B' },
+      butter:   { label: 'Comidas & Autocuidado',       desc: 'Alimentación, ducha y bienestar diario.',     dot: '#D4A359', bg: 'bg-pastel-butter/80',   border: 'border-[#E6CE9A]', badge: 'bg-white text-pastel-butterDark',   accent: '#B38436' },
+      sage:     { label: 'Mañana & Orden del Hogar',    desc: 'Despertar, limpieza y organización.',         dot: '#B58D67', bg: 'bg-pastel-sage/85',     border: 'border-[#D5C3AE]', badge: 'bg-white text-pastel-sageDark',     accent: '#7C6855' },
+      sky:      { label: 'Descanso Nocturno & Calma',   desc: 'Relajación nocturna y preparación.',          dot: '#607D8B', bg: 'bg-pastel-sky/80',      border: 'border-[#B6C7D1]', badge: 'bg-white text-pastel-skyDark',      accent: '#4E6E81' },
+      rose:     { label: 'Salud, Ejercicio & Bienestar',desc: 'Actividad física, estiramientos y salud.',    dot: '#C25E7E', bg: 'bg-pastel-rose/75',     border: 'border-[#F2C2D2]', badge: 'bg-white text-pastel-roseDark',     accent: '#C25E7E' },
+    };
+
+    // Plantilla por defecto fiel a los horarios y bloques de la imagen
+    const DEFAULT_ROUTINE_TEMPLATE = [
+      {
+        id: 'b-1',
+        icon: '⏰',
+        title: 'Despertar & Prepararse',
+        startTime: '06:30',
+        endTime: '07:00',
+        duration: '30 min',
+        color: 'sage',
+        completed: false,
+        notes: 'Ventilar la habitación, tomar un vaso de agua y activar el cuerpo sin pantallas.',
+        notifyEnabled: true,
+        notifyAdvance: 0,
+        notifyAtEnd: false,
+        substeps: [
+          { id: 's-101', title: 'Tender la cama y abrir cortinas', time: '5 min', completed: false },
+          { id: 's-102', title: 'Aseo facial, dientes y café/agua', time: '15 min', completed: false },
+          { id: 's-103', title: 'Preparar espacio del día', time: '10 min', completed: false }
+        ]
+      },
+      {
+        id: 'b-2',
+        icon: '📋',
+        title: 'Trabajo de la Mañana',
+        startTime: '07:00',
+        endTime: '07:30',
+        duration: '25–30 min',
+        color: 'peach',
+        completed: false,
+        notes: 'Bloque rápido y listo de enfoque profundo.',
+        notifyEnabled: true,
+        notifyAdvance: 5,
+        notifyAtEnd: true,
+        substeps: [
+          { id: 's-201', title: 'Definir 1 prioridad clave de la mañana', time: '5 min', completed: false },
+          { id: 's-202', title: 'Ejecución enfocada sin distracciones', time: '25 min', completed: false }
+        ]
+      },
+      {
+        id: 'b-3',
+        icon: '☕',
+        title: 'Tiempo Libre',
+        startTime: '07:30',
+        endTime: '09:00',
+        duration: '90 min',
+        color: 'mint',
+        completed: false,
+        notes: 'Descanso visual, música o lectura tranquila.',
+        notifyEnabled: false,
+        notifyAdvance: 0,
+        notifyAtEnd: false,
+        substeps: [
+          { id: 's-301', title: 'Disfrutar bebida caliente y relajarse', time: '30 min', completed: false },
+          { id: 's-302', title: 'Ocio libre / música', time: '60 min', completed: false }
+        ]
+      },
+      {
+        id: 'b-4',
+        icon: '🥗',
+        title: 'Almuerzo',
+        startTime: '09:00',
+        endTime: '10:00',
+        duration: '30–60 min',
+        color: 'butter',
+        completed: false,
+        notes: 'Pausa para comer con calma.',
+        notifyEnabled: true,
+        notifyAdvance: 5,
+        notifyAtEnd: false,
+        substeps: [
+          { id: 's-401', title: 'Preparar / servir almuerzo nutritivo', time: '15 min', completed: false },
+          { id: 's-402', title: 'Comer con calma sin pantallas', time: '30 min', completed: false },
+          { id: 's-403', title: 'Recoger platos', time: '10 min', completed: false }
+        ]
+      },
+      {
+        id: 'b-5',
+        icon: '📚',
+        title: 'Estudio Inglés B1',
+        startTime: '10:00',
+        endTime: '10:50',
+        duration: '45–50 min',
+        color: 'lavender',
+        completed: false,
+        notes: 'Enfoque Inglés B1: 10 min Vocabulario · 20 min Gramática/Comprensión · 15 min Práctica.',
+        notifyEnabled: true,
+        notifyAdvance: 5,
+        notifyAtEnd: true,
+        substeps: [
+          { id: 's-501', title: 'Vocabulario y phrasal verbs nuevos', time: '10 min', completed: false },
+          { id: 's-502', title: 'Gramática y comprensión lectora/auditiva', time: '20 min', completed: false },
+          { id: 's-503', title: 'Práctica activa (speaking o escritura)', time: '15 min', completed: false }
+        ]
+      },
+      {
+        id: 'b-6',
+        icon: '🎨',
+        title: 'Tiempo Libre',
+        startTime: '10:50',
+        endTime: '12:30',
+        duration: '100 min',
+        color: 'mint',
+        completed: false,
+        notes: 'Creatividad, dibujo o descanso libre.',
+        notifyEnabled: false,
+        notifyAdvance: 0,
+        notifyAtEnd: false,
+        substeps: [
+          { id: 's-601', title: 'Actividad creativa o descanso libre', time: '90 min', completed: false }
+        ]
+      },
+      {
+        id: 'b-7',
+        icon: '🧹',
+        title: 'Limpieza y Orden',
+        startTime: '12:30',
+        endTime: '13:00',
+        duration: '20–30 min',
+        color: 'sage',
+        completed: false,
+        notes: 'Espacio ordenado antes de la tarde.',
+        notifyEnabled: true,
+        notifyAdvance: 5,
+        notifyAtEnd: false,
+        substeps: [
+          { id: 's-701', title: 'Despejar escritorio y superficie principal', time: '10 min', completed: false },
+          { id: 's-702', title: 'Barrer y ordenar detalles', time: '15 min', completed: false }
+        ]
+      },
+      {
+        id: 'b-8',
+        icon: '🎧',
+        title: 'Tiempo Libre de Tarde',
+        startTime: '13:00',
+        endTime: '16:30',
+        duration: '3.5 hrs',
+        color: 'mint',
+        completed: false,
+        notes: 'Hobbies & Desconexión total.',
+        notifyEnabled: false,
+        notifyAdvance: 0,
+        notifyAtEnd: false,
+        substeps: [
+          { id: 's-801', title: 'Hobbies, lectura o descanso personal', time: '120 min', completed: false }
+        ]
+      },
+      {
+        id: 'b-9',
+        icon: '🍽️',
+        title: 'Comida',
+        startTime: '16:30',
+        endTime: '17:30',
+        duration: '30–60 min',
+        color: 'butter',
+        completed: false,
+        notes: 'Comida principal sin prisas.',
+        notifyEnabled: true,
+        notifyAdvance: 10,
+        notifyAtEnd: false,
+        substeps: [
+          { id: 's-901', title: 'Preparar y disfrutar comida principal', time: '40 min', completed: false },
+          { id: 's-902', title: 'Ordenar cocina', time: '15 min', completed: false }
+        ]
+      },
+      {
+        id: 'b-10',
+        icon: '🖥️',
+        title: 'Trabajo de la Tarde',
+        startTime: '17:30',
+        endTime: '18:20',
+        duration: '40–50 min',
+        color: 'peach',
+        completed: false,
+        notes: 'Segundo bloque corto & libre al terminar.',
+        notifyEnabled: true,
+        notifyAdvance: 5,
+        notifyAtEnd: true,
+        substeps: [
+          { id: 's-1001', title: 'Avance de tareas clave de la tarde', time: '35 min', completed: false },
+          { id: 's-1002', title: 'Cierre y notas para mañana', time: '10 min', completed: false }
+        ]
+      },
+      {
+        id: 'b-11',
+        icon: '💬',
+        title: 'Tiempo Libre',
+        startTime: '18:20',
+        endTime: '20:00',
+        duration: '100 min',
+        color: 'mint',
+        completed: false,
+        notes: 'Charlar, descansar o entretenimiento.',
+        notifyEnabled: false,
+        notifyAdvance: 0,
+        notifyAtEnd: false,
+        substeps: [
+          { id: 's-1101', title: 'Tiempo libre y recreación', time: '90 min', completed: false }
+        ]
+      },
+      {
+        id: 'b-12',
+        icon: '🚿',
+        title: 'Ducha / Take a Shower',
+        startTime: '20:00',
+        endTime: '20:30',
+        duration: '15–30 min',
+        color: 'butter',
+        completed: false,
+        notes: 'Regla de oro: desconexión total para descansar de verdad.',
+        notifyEnabled: true,
+        notifyAdvance: 5,
+        notifyAtEnd: false,
+        substeps: [
+          { id: 's-1201', title: 'Ducha relajante', time: '15 min', completed: false },
+          { id: 's-1202', title: 'Ropa cómoda de descanso', time: '10 min', completed: false }
+        ]
+      },
+      {
+        id: 'b-13',
+        icon: '🌙',
+        title: 'Tiempo Libre Nocturno & Descanso',
+        startTime: '20:30',
+        endTime: '22:30',
+        duration: '2 hrs',
+        color: 'sky',
+        completed: false,
+        notes: 'Descanso & preparar mañana.',
+        notifyEnabled: true,
+        notifyAdvance: 0,
+        notifyAtEnd: false,
+        substeps: [
+          { id: 's-1301', title: 'Preparar ropa/cosas del día siguiente', time: '15 min', completed: false },
+          { id: 's-1302', title: 'Relajación nocturna y dormir', time: '90 min', completed: false }
+        ]
+      }
+    ];
+
+    const ACADEMIC_TEMPLATE = [
+      { id: 'ac-1', icon: '📖', title: 'Lectura y Apuntes de Clase', startTime: '08:30', endTime: '09:30', duration: '60 min', color: 'lavender', completed: false, notes: 'Subrayar ideas principales y hacer resumen.', notifyEnabled: true, notifyAdvance: 5, notifyAtEnd: true, substeps: [{ id: 'acs-1', title: 'Lectura activa del tema', time: '35 min', completed: false }, { id: 'acs-2', title: 'Mapa mental / fichas', time: '25 min', completed: false }] },
+      { id: 'ac-2', icon: '🇬🇧', title: 'Inglés B1 — Gramática & Listening', startTime: '10:00', endTime: '10:50', duration: '50 min', color: 'lavender', completed: false, notes: '10 min Vocabulario · 20 min Gramática · 15 min Práctica.', notifyEnabled: true, notifyAdvance: 5, notifyAtEnd: true, substeps: [{ id: 'acs-3', title: 'Vocabulario B1', time: '10 min', completed: false }, { id: 'acs-4', title: 'Ejercicios de gramática', time: '20 min', completed: false }, { id: 'acs-5', title: 'Audio / Speaking', time: '15 min', completed: false }] },
+      { id: 'ac-3', icon: '☕', title: 'Pausa Activa & Descanso', startTime: '10:50', endTime: '11:20', duration: '30 min', color: 'mint', completed: false, notes: 'Despejar la mente entre bloques de estudio.', notifyEnabled: false, notifyAdvance: 0, notifyAtEnd: false, substeps: [] },
+      { id: 'ac-4', icon: '✍️', title: 'Entrega de Tareas & Proyectos', startTime: '11:20', endTime: '12:30', duration: '70 min', color: 'peach', completed: false, notes: 'Avance de entregables académicos.', notifyEnabled: true, notifyAdvance: 5, notifyAtEnd: false, substeps: [] }
+    ];
+
+    const PERSONAL_TEMPLATE = [
+      { id: 'pe-1', icon: '🧘', title: 'Autocuidado & Estiramientos', startTime: '07:30', endTime: '08:00', duration: '30 min', color: 'rose', completed: false, notes: 'Movilidad suave y respiración.', notifyEnabled: true, notifyAdvance: 0, notifyAtEnd: false, substeps: [] },
+      { id: 'pe-2', icon: '🧹', title: 'Orden y Limpieza Rápida', startTime: '12:30', endTime: '13:00', duration: '30 min', color: 'sage', completed: false, notes: 'Mantener el hogar armonioso.', notifyEnabled: true, notifyAdvance: 5, notifyAtEnd: false, substeps: [] },
+      { id: 'pe-3', icon: '🎨', title: 'Hobbies & Tiempo Creativo', startTime: '18:30', endTime: '20:00', duration: '90 min', color: 'mint', completed: false, notes: 'Lectura, arte o música sin prisas.', notifyEnabled: false, notifyAdvance: 0, notifyAtEnd: false, substeps: [] }
+    ];
+
+    // =========================================================================
+    // 2. ESTADO GLOBAL CON MÚLTIPLES SECCIONES / RUTINAS INDEPENDIENTES
+    // =========================================================================
+    const STORAGE_KEY = 'mi_rutina_diaria_pastel_v2';
+
+    let appState = {
+      currentSectionId: 'sec-general',
+      currentDay: getTodaySpanishName(),
+      colorFilter: 'all',
+      sections: [
+        { id: 'sec-general', icon: '📅', name: 'Rutina General', routinesByDay: {} },
+        { id: 'sec-academico', icon: '🎓', name: 'Académico', routinesByDay: {} },
+        { id: 'sec-personal', icon: '🌿', name: 'Personal & Hogar', routinesByDay: {} }
+      ],
+      settings: {
+        soundEnabled: true,
+        bannerEnabled: true
+      },
+      triggeredAlertsToday: {}
+    };
+
+    let activeDetailBlockId = null;
+    let draggedBlockId = null;
+
+    // Variables del temporizador del bloque
+    let timerInterval = null;
+    let timerSecondsLeft = 25 * 60;
+    let timerRunning = false;
+
+    function getTodaySpanishName() {
+      const map = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+      return map[new Date().getDay()] || 'Lunes';
+    }
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          appState = { ...appState, ...parsed };
+        }
+      } catch (e) {
+        console.warn('No se pudo cargar localStorage, usando datos iniciales.', e);
+      }
+
+      if (!appState.sections || appState.sections.length === 0) {
+        appState.sections = [
+          { id: 'sec-general', icon: '📅', name: 'Rutina General', routinesByDay: {} },
+          { id: 'sec-academico', icon: '🎓', name: 'Académico', routinesByDay: {} },
+          { id: 'sec-personal', icon: '🌿', name: 'Personal & Hogar', routinesByDay: {} }
+        ];
+      }
+
+      // Inicializar días en cada sección si aún no existen
+      appState.sections.forEach(sec => {
+        if (!sec.routinesByDay) sec.routinesByDay = {};
+        const tpl = sec.id === 'sec-academico'
+          ? ACADEMIC_TEMPLATE
+          : sec.id === 'sec-personal'
+            ? PERSONAL_TEMPLATE
+            : DEFAULT_ROUTINE_TEMPLATE;
+
+        DAYS_OF_WEEK.forEach(day => {
+          if (!sec.routinesByDay[day] || !Array.isArray(sec.routinesByDay[day])) {
+            sec.routinesByDay[day] = deepClone(tpl);
+          }
+        });
+      });
+
+      if (!appState.sections.some(s => s.id === appState.currentSectionId)) {
+        appState.currentSectionId = appState.sections[0].id;
+      }
+
+      if (!DAYS_OF_WEEK.includes(appState.currentDay)) {
+        appState.currentDay = getTodaySpanishName();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Error guardando estado:', e);
+      }
+      updateAllUIStats();
+    }
+
+    function getCurrentSection() {
+      return appState.sections.find(s => s.id === appState.currentSectionId) || appState.sections[0];
+    }
+
+    function getCurrentBlocks() {
+      const sec = getCurrentSection();
+      return sec.routinesByDay[appState.currentDay];
+    }
+
+    // =========================================================================
+    // 3. NAVEGACIÓN ENTRE VISTAS Y ESTADÍSTICAS
+    // =========================================================================
+    function switchView(viewName) {
+      ['cover', 'agenda', 'notifications'].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        const navBtn = document.getElementById(`nav-${v}`);
+        if (v === viewName) {
+          el.classList.remove('hidden');
+          navBtn.classList.add('bg-white', 'text-[#3A3027]', 'shadow-sm');
+          navBtn.classList.remove('text-[#8C7B6B]');
+        } else {
+          el.classList.add('hidden');
+          navBtn.classList.remove('bg-white', 'text-[#3A3027]', 'shadow-sm');
+          navBtn.classList.add('text-[#8C7B6B]');
+        }
+      });
+
+      if (viewName === 'cover') renderCoverColorGuide();
+      if (viewName === 'agenda') renderAgenda();
+      if (viewName === 'notifications') renderNotificationsCenter();
+      updateAllUIStats();
+      lucide.createIcons();
+    }
+
+    function renderCoverColorGuide() {
+      const grid = document.getElementById('cover-color-guide-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      Object.entries(COLOR_THEMES).forEach(([key, theme]) => {
+        const card = document.createElement('div');
+        card.className = `p-3.5 rounded-2xl border ${theme.border} ${theme.bg} flex items-start gap-3 transition-all`;
+        card.innerHTML = `
+          <span class="w-4 h-4 mt-0.5 rounded-full flex-shrink-0 shadow-xs border border-white" style="background-color: ${theme.dot}"></span>
+          <div>
+            <p class="font-display font-extrabold text-xs sm:text-sm text-[#3A3027]">${theme.label}</p>
+            <p class="text-[11px] text-[#6E5F51] leading-snug mt-0.5">${theme.desc}</p>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function updateAllUIStats() {
+      const blocks = getCurrentBlocks();
+      const total = blocks.length;
+      const done = blocks.filter(b => b.completed).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      // Portada
+      const coverPct = document.getElementById('cover-percent');
+      const coverTxt = document.getElementById('cover-summary-text');
+      if (coverPct) coverPct.textContent = `${pct}%`;
+      if (coverTxt) coverTxt.textContent = `${done} de ${total} bloques completados hoy (${appState.currentDay}). ¡Toca cualquier bloque en tu agenda para empezar!`;
+
+      // Agenda
+      const progBar = document.getElementById('agenda-progress-bar');
+      const progTxt = document.getElementById('agenda-progress-text');
+      if (progBar) progBar.style.width = `${pct}%`;
+      if (progTxt) progTxt.textContent = `${done} / ${total} completadas (${pct}%)`;
+
+      // Badge de avisos activos
+      const activeNotifs = blocks.filter(b => b.notifyEnabled).length;
+      const badge = document.getElementById('notif-badge');
+      if (badge) badge.textContent = activeNotifs;
+    }
+
+    // =========================================================================
+    // 4. RENDERIZADO DE SECCIONES, LEYENDA DE COLORES, DÍAS Y BLOQUES
+    // =========================================================================
+    function renderSectionTabs() {
+      const container = document.getElementById('routine-tabs-container');
+      if (!container) return;
+      container.innerHTML = '';
+
+      appState.sections.forEach(sec => {
+        const isSelected = sec.id === appState.currentSectionId;
+        const wrap = document.createElement('div');
+        wrap.className = `inline-flex items-center rounded-2xl border transition-all ${
+          isSelected
+            ? 'bg-pastel-peach border-[#D97B59] text-[#3A3027] shadow-sm'
+            : 'bg-cream-50 hover:bg-cream-100 border-cream-200 text-[#6E5F51]'
+        }`;
+
+        const btn = document.createElement('button');
+        btn.className = 'px-3.5 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-1.5';
+        btn.innerHTML = `<span>${sec.icon}</span><span>${escapeHTML(sec.name)}</span>`;
+        btn.onclick = () => {
+          appState.currentSectionId = sec.id;
+          appState.colorFilter = 'all';
+          saveState();
+          renderAgenda();
+        };
+        wrap.appendChild(btn);
+
+        // Permitir eliminar secciones personalizadas (si hay más de 1)
+        if (appState.sections.length > 1 && sec.id !== 'sec-general') {
+          const delBtn = document.createElement('button');
+          delBtn.className = 'pr-2.5 pl-1 py-2 text-xs opacity-60 hover:opacity-100 hover:text-pastel-roseDark';
+          delBtn.title = 'Eliminar esta sección';
+          delBtn.innerHTML = '×';
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            deleteSection(sec.id);
+          };
+          wrap.appendChild(delBtn);
+        }
+
+        container.appendChild(wrap);
+      });
+    }
+
+    function renderColorLegend() {
+      const bar = document.getElementById('color-legend-bar');
+      const clearBtn = document.getElementById('clear-color-filter-btn');
+      if (!bar) return;
+      bar.innerHTML = '';
+
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', appState.colorFilter === 'all');
+      }
+
+      Object.entries(COLOR_THEMES).forEach(([key, theme]) => {
+        const isSelected = appState.colorFilter === key;
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `px-2.5 py-1 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 transition-all ${
+          isSelected
+            ? `${theme.bg} ${theme.border} ring-2 ring-[#3A3027]/30 scale-105`
+            : `${theme.bg} ${theme.border} opacity-90 hover:opacity-100`
+        }`;
+        chip.innerHTML = `
+          <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: ${theme.dot}"></span>
+          <span class="text-[#3A3027]">${theme.label}</span>
+        `;
+        chip.onclick = () => {
+          appState.colorFilter = isSelected ? 'all' : key;
+          renderAgenda();
+        };
+        bar.appendChild(chip);
+      });
+    }
+
+    function setColorFilter(filterKey) {
+      appState.colorFilter = filterKey;
+      renderAgenda();
+    }
+
+    function openNewSectionModal() {
+      document.getElementById('new-section-icon').value = '🎓';
+      document.getElementById('new-section-name').value = '';
+      document.getElementById('new-section-template').value = 'empty';
+      document.getElementById('section-modal').classList.remove('hidden');
+    }
+
+    function closeSectionModal() {
+      document.getElementById('section-modal').classList.add('hidden');
+    }
+
+    function createNewSection(e) {
+      e.preventDefault();
+      const icon = document.getElementById('new-section-icon').value.trim() || '📌';
+      const name = document.getElementById('new-section-name').value.trim();
+      const tplType = document.getElementById('new-section-template').value;
+      if (!name) return;
+
+      const baseTpl = tplType === 'academic'
+        ? ACADEMIC_TEMPLATE
+        : tplType === 'personal'
+          ? PERSONAL_TEMPLATE
+          : [];
+
+      const newSec = {
+        id: 'sec-' + Date.now(),
+        icon,
+        name,
+        routinesByDay: {}
+      };
+
+      DAYS_OF_WEEK.forEach(day => {
+        newSec.routinesByDay[day] = deepClone(baseTpl);
+      });
+
+      appState.sections.push(newSec);
+      appState.currentSectionId = newSec.id;
+      appState.colorFilter = 'all';
+      saveState();
+      closeSectionModal();
+      renderAgenda();
+      showToast(`Sección "${name}" creada ✨`, 'lavender');
+    }
+
+    function deleteSection(sectionId) {
+      if (appState.sections.length <= 1) return;
+      appState.sections = appState.sections.filter(s => s.id !== sectionId);
+      if (appState.currentSectionId === sectionId) {
+        appState.currentSectionId = appState.sections[0].id;
+      }
+      saveState();
+      renderAgenda();
+      showToast('Sección eliminada.', 'peach');
+    }
+
+    function renderDaySelector() {
+      const container = document.getElementById('day-selector');
+      container.innerHTML = '';
+      DAYS_OF_WEEK.forEach(day => {
+        const isSelected = day === appState.currentDay;
+        const btn = document.createElement('button');
+        btn.className = isSelected
+          ? 'px-3.5 py-1.5 rounded-xl bg-[#3A3027] text-white font-bold text-xs sm:text-sm shadow-sm transition-all'
+          : 'px-3.5 py-1.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-[#6E5F51] font-semibold text-xs sm:text-sm transition-all';
+        btn.textContent = day;
+        btn.onclick = () => {
+          appState.currentDay = day;
+          saveState();
+          renderAgenda();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderAgenda() {
+      renderSectionTabs();
+      renderColorLegend();
+      renderDaySelector();
+
+      const sec = getCurrentSection();
+      const allBlocks = getCurrentBlocks();
+      const blocks = appState.colorFilter === 'all'
+        ? allBlocks
+        : allBlocks.filter(b => (b.color || 'peach') === appState.colorFilter);
+
+      const listEl = document.getElementById('blocks-list');
+      listEl.innerHTML = '';
+
+      document.getElementById('agenda-day-label').textContent = `${sec.icon} ${sec.name} — ${appState.currentDay}`;
+
+      if (blocks.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-10 px-4 rounded-3xl bg-white border-2 border-dashed border-cream-300 space-y-3">
+            <p class="text-2xl">🌱</p>
+            <p class="font-display font-bold text-base text-[#3A3027]">No hay bloques en esta vista</p>
+            <p class="text-xs text-[#8C7B6B]">Usa el botón <strong>"Nuevo / Múltiples Bloques"</strong> para agregar actividades aquí.</p>
+          </div>
+        `;
+        updateAllUIStats();
+        lucide.createIcons();
+        return;
+      }
+
+      blocks.forEach((block) => {
+        const realIndex = allBlocks.findIndex(b => b.id === block.id);
+        const theme = COLOR_THEMES[block.color] || COLOR_THEMES.peach;
+        const totalSub = block.substeps ? block.substeps.length : 0;
+        const doneSub = block.substeps ? block.substeps.filter(s => s.completed).length : 0;
+
+        const card = document.createElement('div');
+        card.draggable = true;
+        card.dataset.id = block.id;
+        card.className = `group relative rounded-3xl border-2 ${theme.border} ${block.completed ? 'bg-white/60 opacity-75' : theme.bg} p-4 sm:p-5 shadow-card hover:shadow-soft transition-all cursor-pointer select-none`;
+
+        // Eventos Drag & Drop para reordenar bloques
+        card.addEventListener('dragstart', (e) => {
+          draggedBlockId = block.id;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          document.querySelectorAll('.drop-target').forEach(el => el.classList.remove('drop-target'));
+        });
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (draggedBlockId !== block.id) card.classList.add('drop-target');
+        });
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('drop-target');
+        });
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drop-target');
+          if (draggedBlockId && draggedBlockId !== block.id) {
+            reorderBlocks(draggedBlockId, block.id);
+          }
+        });
+
+        // Al hacer clic en la tarjeta abrimos el desglose
+        card.onclick = (e) => {
+          if (e.target.closest('button') || e.target.closest('input')) return;
+          openDetailModal(block.id);
+        };
+
+        card.innerHTML = `
+          <div class="flex items-start sm:items-center justify-between gap-3">
+            <!-- Izquierda: Checkbox + Ícono + Info -->
+            <div class="flex items-start sm:items-center gap-3.5 flex-1 min-w-0">
+              <!-- Botón de Checkmark -->
+              <button onclick="toggleBlockComplete('${block.id}')" class="mt-0.5 sm:mt-0 w-7 h-7 rounded-xl border-2 flex items-center justify-center transition-all flex-shrink-0 ${block.completed ? 'bg-[#5EA87E] border-[#5EA87E] text-white' : 'bg-white border-[#D6C7B4] hover:border-[#D97B59]'}" title="Marcar actividad como completada">
+                ${block.completed ? '<i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>' : ''}
+              </button>
+
+              <!-- Emoji / Ícono -->
+              <div class="w-11 h-11 rounded-2xl bg-white/90 flex items-center justify-center text-xl shadow-sm flex-shrink-0">
+                ${block.icon || '✨'}
+              </div>
+
+              <!-- Título, Horario y Desglose -->
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${theme.badge} shadow-2xs">
+                    🕒 ${block.startTime} – ${block.endTime}
+                  </span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-white/75 text-[#6E5F51] text-xs font-bold">
+                    ⏱ ${block.duration}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full bg-white/80 text-[11px] font-bold text-[#4A4036] inline-flex items-center gap-1">
+                    <span class="w-2 h-2 rounded-full" style="background-color: ${theme.dot}"></span>
+                    ${theme.label}
+                  </span>
+                  ${block.notifyEnabled ? `
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/80 text-pastel-peachDark text-[11px] font-bold" title="Aviso activo">
+                      <i data-lucide="bell" class="w-3 h-3"></i>
+                      ${block.notifyAdvance > 0 ? `-${block.notifyAdvance}m` : 'Al inicio'}
+                    </span>
+                  ` : ''}
+                </div>
+
+                <h3 class="font-display font-extrabold text-base sm:text-lg text-[#3A3027] truncate ${block.completed ? 'line-through text-[#8C7B6B]' : ''}">
+                  ${escapeHTML(block.title)}
+                </h3>
+
+                <!-- Resumen de sub-pasos -->
+                <div class="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-[#6E5F51]">
+                  <span class="inline-flex items-center gap-1 font-bold text-[#5C4E41] bg-white/60 px-2.5 py-0.5 rounded-lg">
+                    <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                    Desglose: ${doneSub}/${totalSub} pasos
+                  </span>
+                  ${block.notes ? `<span class="truncate max-w-[220px] sm:max-w-xs text-[#8C7B6B]">📝 ${escapeHTML(block.notes)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+
+            <!-- Derecha: Controles de reordenar, editar y eliminar -->
+            <div class="flex flex-col sm:flex-row items-center gap-1 flex-shrink-0">
+              <div class="flex items-center gap-1">
+                <button onclick="moveBlock(${realIndex}, -1)" ${realIndex === 0 ? 'disabled' : ''} class="p-2 rounded-xl bg-white/70 hover:bg-white disabled:opacity-30 text-[#6E5F51] transition-all" title="Subir bloque">
+                  <i data-lucide="chevron-up" class="w-4 h-4"></i>
+                </button>
+                <button onclick="moveBlock(${realIndex}, 1)" ${realIndex === allBlocks.length - 1 ? 'disabled' : ''} class="p-2 rounded-xl bg-white/70 hover:bg-white disabled:opacity-30 text-[#6E5F51] transition-all" title="Bajar bloque">
+                  <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="openEditBlockModal('${block.id}')" class="p-2 rounded-xl bg-white/70 hover:bg-white text-[#5C4E41] transition-all" title="Editar horario o nombre">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button onclick="deleteBlock('${block.id}')" class="p-2 rounded-xl bg-white/70 hover:bg-pastel-rose text-pastel-roseDark transition-all" title="Eliminar bloque">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        listEl.appendChild(card);
+      });
+
+      updateAllUIStats();
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. ACCIONES SOBRE BLOQUES (COMPLETAR, REINICIAR, REORDENAR, EDITAR, CREAR)
+    // =========================================================================
+    function toggleBlockComplete(blockId) {
+      const blocks = getCurrentBlocks();
+      const block = blocks.find(b => b.id === blockId);
+      if (!block) return;
+      block.completed = !block.completed;
+      saveState();
+      renderAgenda();
+      if (block.completed) {
+        showToast(`¡Completado! "${block.title}" ✨`, 'mint');
+      }
+    }
+
+    function resetDayCheckmarks() {
+      const blocks = getCurrentBlocks();
+      blocks.forEach(b => {
+        b.completed = false;
+        if (b.substeps) {
+          b.substeps.forEach(s => s.completed = false);
+        }
+      });
+      saveState();
+      renderAgenda();
+      showToast(`Checkmarks del ${appState.currentDay} reiniciados sin borrar tu configuración 🔄`, 'sky');
+    }
+
+    function moveBlock(index, direction) {
+      const blocks = getCurrentBlocks();
+      const newIndex = index + direction;
+      if (newIndex < 0 || newIndex >= blocks.length) return;
+      const [moved] = blocks.splice(index, 1);
+      blocks.splice(newIndex, 0, moved);
+      saveState();
+      renderAgenda();
+    }
+
+    function reorderBlocks(sourceId, targetId) {
+      const blocks = getCurrentBlocks();
+      const srcIdx = blocks.findIndex(b => b.id === sourceId);
+      const tgtIdx = blocks.findIndex(b => b.id === targetId);
+      if (srcIdx === -1 || tgtIdx === -1) return;
+      const [moved] = blocks.splice(srcIdx, 1);
+      blocks.splice(tgtIdx, 0, moved);
+      saveState();
+      renderAgenda();
+    }
+
+    function deleteBlock(blockId) {
+      const sec = getCurrentSection();
+      sec.routinesByDay[appState.currentDay] = getCurrentBlocks().filter(b => b.id !== blockId);
+      saveState();
+      renderAgenda();
+      showToast('Actividad eliminada de la rutina.', 'peach');
+    }
+
+    // Modal Crear / Editar Bloque (Individual y Múltiple)
+    function renderColorPickerOptions() {
+      const group = document.getElementById('color-picker-group');
+      if (!group) return;
+      group.innerHTML = '';
+      Object.entries(COLOR_THEMES).forEach(([key, theme]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.color = key;
+        btn.onclick = () => selectBlockColor(key);
+        btn.className = `color-opt px-3 py-2 rounded-xl ${theme.bg} border-2 border-transparent text-left flex items-center gap-2 transition-all`;
+        btn.innerHTML = `
+          <span class="w-3.5 h-3.5 rounded-full flex-shrink-0" style="background-color: ${theme.dot}"></span>
+          <span class="text-xs font-extrabold text-[#3A3027] truncate">${theme.label}</span>
+        `;
+        group.appendChild(btn);
+      });
+    }
+
+    function switchCreationMode(mode) {
+      const singleForm = document.getElementById('single-block-form');
+      const batchForm = document.getElementById('batch-blocks-form');
+      const btnSingle = document.getElementById('mode-btn-single');
+      const btnBatch = document.getElementById('mode-btn-batch');
+
+      if (mode === 'batch') {
+        singleForm.classList.add('hidden');
+        batchForm.classList.remove('hidden');
+        btnBatch.classList.add('bg-white', 'text-[#3A3027]', 'shadow-sm');
+        btnBatch.classList.remove('text-[#8C7B6B]');
+        btnSingle.classList.remove('bg-white', 'text-[#3A3027]', 'shadow-sm');
+        btnSingle.classList.add('text-[#8C7B6B]');
+      } else {
+        batchForm.classList.add('hidden');
+        singleForm.classList.remove('hidden');
+        btnSingle.classList.add('bg-white', 'text-[#3A3027]', 'shadow-sm');
+        btnSingle.classList.remove('text-[#8C7B6B]');
+        btnBatch.classList.remove('bg-white', 'text-[#3A3027]', 'shadow-sm');
+        btnBatch.classList.add('text-[#8C7B6B]');
+      }
+      lucide.createIcons();
+    }
+
+    function addBatchRow(defaultTitle = '', defaultStart = '09:00', defaultEnd = '10:00', defaultColor = 'peach') {
+      const container = document.getElementById('batch-rows-container');
+      const row = document.createElement('div');
+      row.className = 'batch-row p-3 rounded-2xl bg-white border border-cream-200 grid grid-cols-12 gap-2 items-center';
+
+      const colorOptionsHTML = Object.entries(COLOR_THEMES)
+        .map(([k, t]) => `<option value="${k}" ${k === defaultColor ? 'selected' : ''}>${t.label}</option>`)
+        .join('');
+
+      row.innerHTML = `
+        <input type="text" class="b-icon col-span-2 text-center rounded-xl bg-cream-50 border border-cream-200 py-1.5 text-base" value="✨" maxlength="4">
+        <input type="text" class="b-title col-span-10 sm:col-span-5 rounded-xl bg-cream-50 border border-cream-200 px-2.5 py-1.5 text-xs font-bold" placeholder="Actividad..." value="${escapeHTML(defaultTitle)}" required>
+        <input type="time" class="b-start col-span-4 sm:col-span-2 rounded-xl bg-cream-50 border border-cream-200 px-1.5 py-1.5 text-xs font-bold" value="${defaultStart}">
+        <input type="time" class="b-end col-span-4 sm:col-span-2 rounded-xl bg-cream-50 border border-cream-200 px-1.5 py-1.5 text-xs font-bold" value="${defaultEnd}">
+        <button type="button" onclick="this.closest('.batch-row').remove()" class="col-span-4 sm:col-span-1 text-center text-pastel-roseDark font-bold text-sm hover:bg-pastel-rose rounded-lg py-1">×</button>
+        <div class="col-span-12">
+          <select class="b-color w-full rounded-xl bg-cream-50 border border-cream-200 px-2.5 py-1.5 text-xs font-bold text-[#4A4036]">
+            ${colorOptionsHTML}
+          </select>
+        </div>
+      `;
+      container.appendChild(row);
+    }
+
+    function saveBatchBlocksForm(e) {
+      e.preventDefault();
+      const rows = document.querySelectorAll('#batch-rows-container .batch-row');
+      const blocks = getCurrentBlocks();
+      let addedCount = 0;
+
+      rows.forEach((row, idx) => {
+        const title = row.querySelector('.b-title').value.trim();
+        if (!title) return;
+        const icon = row.querySelector('.b-icon').value.trim() || '✨';
+        const startTime = row.querySelector('.b-start').value || '09:00';
+        const endTime = row.querySelector('.b-end').value || '10:00';
+        const color = row.querySelector('.b-color').value || 'peach';
+
+        blocks.push({
+          id: 'b-' + Date.now() + '-' + idx,
+          icon,
+          title,
+          startTime,
+          endTime,
+          duration: 'Bloque personalizado',
+          color,
+          completed: false,
+          notes: '',
+          notifyEnabled: true,
+          notifyAdvance: 5,
+          notifyAtEnd: false,
+          substeps: []
+        });
+        addedCount++;
+      });
+
+      if (addedCount > 0) {
+        saveState();
+        closeEditBlockModal();
+        renderAgenda();
+        showToast(`¡Se crearon ${addedCount} bloques a la vez! ✨`, 'mint');
+      }
+    }
+
+    function openAddBlockModal() {
+      renderColorPickerOptions();
+      document.getElementById('edit-modal-heading').textContent = 'Agregar Actividades';
+      document.getElementById('creation-mode-tabs').classList.remove('hidden');
+      switchCreationMode('single');
+
+      document.getElementById('edit-block-id').value = '';
+      document.getElementById('edit-block-icon').value = '✨';
+      document.getElementById('edit-block-title').value = '';
+      document.getElementById('edit-block-start').value = '17:00';
+      document.getElementById('edit-block-end').value = '17:30';
+      document.getElementById('edit-block-duration').value = '30 min';
+      selectBlockColor('peach');
+
+      // Preparar 3 filas listas en modo múltiple
+      const batchContainer = document.getElementById('batch-rows-container');
+      batchContainer.innerHTML = '';
+      addBatchRow('', '09:00', '09:45', 'lavender');
+      addBatchRow('', '10:00', '10:45', 'peach');
+      addBatchRow('', '11:00', '11:30', 'mint');
+
+      document.getElementById('edit-block-modal').classList.remove('hidden');
+    }
+
+    function openEditBlockModal(blockId) {
+      const block = getCurrentBlocks().find(b => b.id === blockId);
+      if (!block) return;
+      renderColorPickerOptions();
+      document.getElementById('edit-modal-heading').textContent = 'Editar Bloque de Rutina';
+      document.getElementById('creation-mode-tabs').classList.add('hidden');
+      switchCreationMode('single');
+
+      document.getElementById('edit-block-id').value = block.id;
+      document.getElementById('edit-block-icon').value = block.icon || '✨';
+      document.getElementById('edit-block-title').value = block.title;
+      document.getElementById('edit-block-start').value = block.startTime;
+      document.getElementById('edit-block-end').value = block.endTime;
+      document.getElementById('edit-block-duration').value = block.duration;
+      selectBlockColor(block.color || 'peach');
+      document.getElementById('edit-block-modal').classList.remove('hidden');
+    }
+
+    function openEditBlockModalFromDetail() {
+      if (!activeDetailBlockId) return;
+      openEditBlockModal(activeDetailBlockId);
+    }
+
+    function closeEditBlockModal() {
+      document.getElementById('edit-block-modal').classList.add('hidden');
+    }
+
+    function selectBlockColor(colorKey) {
+      document.getElementById('edit-block-color').value = colorKey;
+      document.querySelectorAll('.color-opt').forEach(btn => {
+        if (btn.dataset.color === colorKey) {
+          btn.classList.add('border-[#3A3027]', 'scale-110');
+          btn.classList.remove('border-transparent');
+        } else {
+          btn.classList.remove('border-[#3A3027]', 'scale-110');
+          btn.classList.add('border-transparent');
+        }
+      });
+    }
+
+    function saveBlockForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-block-id').value;
+      const icon = document.getElementById('edit-block-icon').value.trim() || '✨';
+      const title = document.getElementById('edit-block-title').value.trim();
+      const startTime = document.getElementById('edit-block-start').value;
+      const endTime = document.getElementById('edit-block-end').value;
+      const duration = document.getElementById('edit-block-duration').value.trim() || '30 min';
+      const color = document.getElementById('edit-block-color').value;
+
+      const blocks = getCurrentBlocks();
+      if (id) {
+        const block = blocks.find(b => b.id === id);
+        if (block) {
+          block.icon = icon;
+          block.title = title;
+          block.startTime = startTime;
+          block.endTime = endTime;
+          block.duration = duration;
+          block.color = color;
+        }
+        showToast('Bloque actualizado correctamente ✓', 'mint');
+      } else {
+        blocks.push({
+          id: 'b-' + Date.now(),
+          icon,
+          title,
+          startTime,
+          endTime,
+          duration,
+          color,
+          completed: false,
+          notes: '',
+          notifyEnabled: true,
+          notifyAdvance: 5,
+          notifyAtEnd: false,
+          substeps: []
+        });
+        showToast('Nuevo bloque agregado a tu rutina ✨', 'mint');
+      }
+
+      saveState();
+      closeEditBlockModal();
+      renderAgenda();
+      if (activeDetailBlockId && id === activeDetailBlockId) {
+        openDetailModal(activeDetailBlockId);
+      }
+    }
+
+    // =========================================================================
+    // 6. PANEL DE DESGLOSE INTERACTIVO (SUB-PASOS, NOTAS, AVISOS Y TIMER)
+    // =========================================================================
+    function openDetailModal(blockId) {
+      const block = getCurrentBlocks().find(b => b.id === blockId);
+      if (!block) return;
+      activeDetailBlockId = blockId;
+
+      const theme = COLOR_THEMES[block.color] || COLOR_THEMES.peach;
+      const header = document.getElementById('detail-header');
+      header.className = `p-5 sm:p-6 ${theme.bg} border-b border-cream-200 flex items-start justify-between gap-4`;
+
+      document.getElementById('detail-icon').textContent = block.icon || '✨';
+      document.getElementById('detail-time-badge').textContent = `${block.startTime} – ${block.endTime}`;
+      document.getElementById('detail-duration-badge').textContent = block.duration;
+      document.getElementById('detail-title').textContent = block.title;
+      document.getElementById('detail-notes').value = block.notes || '';
+
+      // Notificaciones del bloque
+      document.getElementById('detail-notif-enabled').checked = !!block.notifyEnabled;
+      document.getElementById('detail-notif-advance').value = String(block.notifyAdvance || 0);
+      document.getElementById('detail-notif-end').checked = !!block.notifyAtEnd;
+
+      // Botón completar en el pie
+      updateDetailCompleteButton(block);
+
+      // Configurar temporizador basado en la duración estimada
+      setupBlockTimerFromDuration(block.duration);
+
+      // Renderizar sub-pasos
+      renderSubsteps(block);
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDetailModal() {
+      stopBlockTimer();
+      activeDetailBlockId = null;
+      document.getElementById('detail-modal').classList.add('hidden');
+      renderAgenda();
+    }
+
+    function updateDetailCompleteButton(block) {
+      const btn = document.getElementById('detail-complete-btn');
+      if (block.completed) {
+        btn.className = 'px-5 py-2.5 rounded-xl bg-pastel-mint text-pastel-mintDark font-bold text-sm flex items-center gap-2 transition-all';
+        btn.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Actividad Completada</span>';
+      } else {
+        btn.className = 'px-5 py-2.5 rounded-xl bg-[#D97B59] hover:bg-[#C66A48] text-white font-bold text-sm flex items-center gap-2 transition-all';
+        btn.innerHTML = '<i data-lucide="circle" class="w-4 h-4"></i><span>Marcar como Hecha</span>';
+      }
+    }
+
+    function toggleCompleteFromDetail() {
+      if (!activeDetailBlockId) return;
+      const block = getCurrentBlocks().find(b => b.id === activeDetailBlockId);
+      if (!block) return;
+      block.completed = !block.completed;
+      saveState();
+      updateDetailCompleteButton(block);
+      lucide.createIcons();
+    }
+
+    function updateDetailNotes() {
+      if (!activeDetailBlockId) return;
+      const block = getCurrentBlocks().find(b => b.id === activeDetailBlockId);
+      if (!block) return;
+      block.notes = document.getElementById('detail-notes').value;
+      saveState();
+    }
+
+    function updateDetailNotificationSettings() {
+      if (!activeDetailBlockId) return;
+      const block = getCurrentBlocks().find(b => b.id === activeDetailBlockId);
+      if (!block) return;
+      block.notifyEnabled = document.getElementById('detail-notif-enabled').checked;
+      block.notifyAdvance = parseInt(document.getElementById('detail-notif-advance').value, 10) || 0;
+      block.notifyAtEnd = document.getElementById('detail-notif-end').checked;
+      saveState();
+      showToast('Preferencias de aviso guardadas ✓', 'lavender');
+    }
+
+    function renderSubsteps(block) {
+      const listEl = document.getElementById('substeps-list');
+      listEl.innerHTML = '';
+
+      if (!block.substeps) block.substeps = [];
+      const done = block.substeps.filter(s => s.completed).length;
+      document.getElementById('substeps-counter').textContent = `${done}/${block.substeps.length} listos`;
+
+      if (block.substeps.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-6 rounded-2xl bg-white/70 border border-dashed border-cream-300 text-xs text-[#8C7B6B]">
+            Aún no hay sub-pasos. Agrega micro-bloques abajo para dividir esta actividad.
+          </div>
+        `;
+        return;
+      }
+
+      block.substeps.forEach((step, idx) => {
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-2 p-3 rounded-2xl border ${step.completed ? 'bg-pastel-mint/35 border-[#BCE3CE]' : 'bg-white border-cream-200'} transition-all`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-3 flex-1 min-w-0">
+            <button onclick="toggleSubstepComplete('${step.id}')" class="w-6 h-6 rounded-lg border-2 flex items-center justify-center flex-shrink-0 transition-all ${step.completed ? 'bg-[#5EA87E] border-[#5EA87E] text-white' : 'bg-cream-50 border-[#D6C7B4]'}">
+              ${step.completed ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
+            </button>
+
+            <div class="flex-1 min-w-0">
+              <input type="text" value="${escapeHTML(step.title)}" onchange="editSubstepField('${step.id}', 'title', this.value)" class="w-full bg-transparent text-sm font-bold text-[#3A3027] focus:outline-none focus:underline ${step.completed ? 'line-through text-[#8C7B6B]' : ''}">
+            </div>
+
+            <input type="text" value="${escapeHTML(step.time || '')}" onchange="editSubstepField('${step.id}', 'time', this.value)" placeholder="min" class="w-20 text-center rounded-lg bg-cream-100 px-2 py-1 text-xs font-extrabold text-[#6E5F51] focus:outline-none">
+          </div>
+
+          <div class="flex items-center gap-1">
+            <button onclick="moveSubstep(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg hover:bg-cream-100 disabled:opacity-30 text-[#8C7B6B]">
+              <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="moveSubstep(${idx}, 1)" ${idx === block.substeps.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg hover:bg-cream-100 disabled:opacity-30 text-[#8C7B6B]">
+              <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="deleteSubstep('${step.id}')" class="p-1.5 rounded-lg hover:bg-pastel-rose text-pastel-roseDark">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+
+      lucide.createIcons();
+    }
+
+    function addSubstep(e) {
+      e.preventDefault();
+      if (!activeDetailBlockId) return;
+      const block = getCurrentBlocks().find(b => b.id === activeDetailBlockId);
+      if (!block) return;
+
+      const titleInput = document.getElementById('new-substep-title');
+      const timeInput = document.getElementById('new-substep-time');
+      const title = titleInput.value.trim();
+      const time = timeInput.value.trim() || '10 min';
+      if (!title) return;
+
+      block.substeps.push({
+        id: 's-' + Date.now(),
+        title,
+        time,
+        completed: false
+      });
+
+      titleInput.value = '';
+      timeInput.value = '';
+      saveState();
+      renderSubsteps(block);
+    }
+
+    function toggleSubstepComplete(stepId) {
+      if (!activeDetailBlockId) return;
+      const block = getCurrentBlocks().find(b => b.id === activeDetailBlockId);
+      if (!block) return;
+      const step = block.substeps.find(s => s.id === stepId);
+      if (!step) return;
+      step.completed = !step.completed;
+      saveState();
+      renderSubsteps(block);
+    }
+
+    function editSubstepField(stepId, field, value) {
+      if (!activeDetailBlockId) return;
+      const block = getCurrentBlocks().find(b => b.id === activeDetailBlockId);
+      if (!block) return;
+      const step = block.substeps.find(s => s.id === stepId);
+      if (!step) return;
+      step[field] = value.trim();
+      saveState();
+    }
+
+    function moveSubstep(idx, dir) {
+      if (!activeDetailBlockId) return;
+      const block = getCurrentBlocks().find(b => b.id === activeDetailBlockId);
+      if (!block) return;
+      const newIdx = idx + dir;
+      if (newIdx < 0 || newIdx >= block.substeps.length) return;
+      const [item] = block.substeps.splice(idx, 1);
+      block.substeps.splice(newIdx, 0, item);
+      saveState();
+      renderSubsteps(block);
+    }
+
+    function deleteSubstep(stepId) {
+      if (!activeDetailBlockId) return;
+      const block = getCurrentBlocks().find(b => b.id === activeDetailBlockId);
+      if (!block) return;
+      block.substeps = block.substeps.filter(s => s.id !== stepId);
+      saveState();
+      renderSubsteps(block);
+    }
+
+    // Temporizador integrado del desglose
+    function setupBlockTimerFromDuration(durationStr) {
+      stopBlockTimer();
+      const match = (durationStr || '').match(/(\d+)/);
+      const mins = match ? parseInt(match[1], 10) : 25;
+      timerSecondsLeft = mins * 60;
+      updateTimerDisplay();
+    }
+
+    function updateTimerDisplay() {
+      const m = Math.floor(timerSecondsLeft / 60);
+      const s = timerSecondsLeft % 60;
+      document.getElementById('timer-display').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function toggleBlockTimer() {
+      const btn = document.getElementById('timer-toggle-btn');
+      if (timerRunning) {
+        stopBlockTimer();
+      } else {
+        timerRunning = true;
+        btn.innerHTML = '<i data-lucide="pause" class="w-4 h-4"></i><span>Pausar</span>';
+        lucide.createIcons();
+        timerInterval = setInterval(() => {
+          if (timerSecondsLeft > 0) {
+            timerSecondsLeft--;
+            updateTimerDisplay();
+          } else {
+            stopBlockTimer();
+            triggerActivityAlert('¡Tiempo completado!', 'Has terminado el temporizador de este bloque.');
+          }
+        }, 1000);
+      }
+    }
+
+    function stopBlockTimer() {
+      timerRunning = false;
+      if (timerInterval) clearInterval(timerInterval);
+      const btn = document.getElementById('timer-toggle-btn');
+      if (btn) {
+        btn.innerHTML = '<i data-lucide="play" class="w-4 h-4"></i><span>Iniciar</span>';
+        lucide.createIcons();
+      }
+    }
+
+    function resetBlockTimer() {
+      if (!activeDetailBlockId) return;
+      const block = getCurrentBlocks().find(b => b.id === activeDetailBlockId);
+      setupBlockTimerFromDuration(block ? block.duration : '25 min');
+    }
+
+    // =========================================================================
+    // 7. SISTEMA DE NOTIFICACIONES, SONIDO (TONE.JS) Y WEB NOTIFICATIONS API
+    // =========================================================================
+    function renderNotificationsCenter() {
+      document.getElementById('toggle-sound').checked = appState.settings.soundEnabled;
+      document.getElementById('toggle-banner').checked = appState.settings.bannerEnabled;
+      updateBrowserNotifButtonStatus();
+
+      const listEl = document.getElementById('notifications-list');
+      listEl.innerHTML = '';
+
+      const blocks = getCurrentBlocks();
+      blocks.forEach(block => {
+        const row = document.createElement('div');
+        row.className = 'p-4 rounded-2xl bg-cream-50 border border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="text-xl">${block.icon || '✨'}</span>
+            <div>
+              <p class="font-bold text-sm text-[#3A3027]">${escapeHTML(block.title)}</p>
+              <p class="text-xs text-[#8C7B6B]">Horario: <strong>${block.startTime} – ${block.endTime}</strong> (${block.duration})</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <select onchange="quickUpdateBlockNotifAdvance('${block.id}', this.value)" class="rounded-xl bg-white border border-cream-200 px-2.5 py-1.5 text-xs font-bold text-[#4A4036]">
+              <option value="0" ${block.notifyAdvance == 0 ? 'selected' : ''}>Al iniciar</option>
+              <option value="5" ${block.notifyAdvance == 5 ? 'selected' : ''}>5 min antes</option>
+              <option value="10" ${block.notifyAdvance == 10 ? 'selected' : ''}>10 min antes</option>
+              <option value="15" ${block.notifyAdvance == 15 ? 'selected' : ''}>15 min antes</option>
+            </select>
+
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" ${block.notifyEnabled ? 'checked' : ''} onchange="quickToggleBlockNotif('${block.id}', this.checked)" class="sr-only peer">
+              <div class="w-11 h-6 bg-cream-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-pastel-peachDark"></div>
+            </label>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    function quickToggleBlockNotif(blockId, enabled) {
+      const block = getCurrentBlocks().find(b => b.id === blockId);
+      if (block) {
+        block.notifyEnabled = enabled;
+        saveState();
+      }
+    }
+
+    function quickUpdateBlockNotifAdvance(blockId, advance) {
+      const block = getCurrentBlocks().find(b => b.id === blockId);
+      if (block) {
+        block.notifyAdvance = parseInt(advance, 10) || 0;
+        saveState();
+      }
+    }
+
+    function saveSettings() {
+      appState.settings.soundEnabled = document.getElementById('toggle-sound').checked;
+      appState.settings.bannerEnabled = document.getElementById('toggle-banner').checked;
+      saveState();
+    }
+
+    function updateBrowserNotifButtonStatus() {
+      const statusEl = document.getElementById('browser-notif-status');
+      if (!('Notification' in window)) {
+        statusEl.textContent = 'No soportado en este navegador';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        statusEl.textContent = 'Notificaciones Web Activas ✓';
+      } else if (Notification.permission === 'denied') {
+        statusEl.textContent = 'Permiso bloqueado en navegador';
+      } else {
+        statusEl.textContent = 'Activar Notificaciones Web';
+      }
+    }
+
+    async function requestBrowserNotificationPermission() {
+      if (!('Notification' in window)) {
+        showToast('Tu navegador no soporta notificaciones externas, pero los avisos internos funcionarán.', 'peach');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      updateBrowserNotifButtonStatus();
+      if (perm === 'granted') {
+        showToast('¡Notificaciones del navegador activadas! 🔔', 'mint');
+      } else {
+        showToast('No se concedió permiso. Usaremos alertas dentro de la app.', 'peach');
+      }
+    }
+
+    async function playPastelChime() {
+      if (!appState.settings.soundEnabled) return;
+      try {
+        await Tone.start();
+        const synth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: 'sine' },
+          envelope: { attack: 0.05, decay: 0.3, sustain: 0.1, release: 1.2 }
+        }).toDestination();
+        synth.volume.value = -8;
+        const now = Tone.now();
+        synth.triggerAttackRelease('C5', '8n', now);
+        synth.triggerAttackRelease('E5', '8n', now + 0.16);
+        synth.triggerAttackRelease('G5', '4n', now + 0.32);
+      } catch (e) {
+        // Silencioso si el navegador bloquea audio sin interacción previa
+      }
+    }
+
+    function testNotificationSound() {
+      triggerActivityAlert('🔔 Aviso de Prueba — Mi Rutina Diaria', 'Así sonarán y lucirán tus recordatorios de estudio, trabajo y descanso.');
+    }
+
+    function triggerActivityAlert(title, body) {
+      playPastelChime();
+
+      if (appState.settings.bannerEnabled) {
+        showToast(`<strong>${title}</strong><br><span class="text-xs opacity-90">${body}</span>`, 'peach', 6000);
+      }
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(title, { body });
+        } catch (e) {}
+      }
+    }
+
+    // Reloj verificador cada 20 segundos para disparar notificaciones programadas
+    function startNotificationScheduler() {
+      setInterval(() => {
+        const now = new Date();
+        const currentMinutes = now.getHours() * 60 + now.getMinutes();
+        const dateKey = now.toISOString().slice(0, 10);
+
+        const blocks = getCurrentBlocks();
+        blocks.forEach(block => {
+          if (!block.notifyEnabled || block.completed) return;
+
+          const [sh, sm] = block.startTime.split(':').map(Number);
+          const startTotal = sh * 60 + sm;
+          const targetStartNotify = startTotal - (block.notifyAdvance || 0);
+
+          const startAlertId = `${dateKey}-${block.id}-start`;
+          if (currentMinutes === targetStartNotify && !appState.triggeredAlertsToday[startAlertId]) {
+            appState.triggeredAlertsToday[startAlertId] = true;
+            const advText = block.notifyAdvance > 0 ? `Empieza en ${block.notifyAdvance} min` : '¡Es hora de comenzar!';
+            triggerActivityAlert(`${block.icon} ${block.title}`, `${advText} (${block.startTime} – ${block.endTime})`);
+          }
+
+          if (block.notifyAtEnd && block.endTime) {
+            const [eh, em] = block.endTime.split(':').map(Number);
+            const endTotal = eh * 60 + em;
+            const endAlertId = `${dateKey}-${block.id}-end`;
+            if (currentMinutes === endTotal && !appState.triggeredAlertsToday[endAlertId]) {
+              appState.triggeredAlertsToday[endAlertId] = true;
+              triggerActivityAlert(`⏱ Fin de bloque: ${block.title}`, `Has alcanzado la hora estimada de cierre (${block.endTime}).`);
+            }
+          }
+        });
+      }, 20000);
+    }
+
+    // =========================================================================
+    // 8. UTILIDADES (TOASTS Y ESCAPE HTML)
+    // =========================================================================
+    function showToast(htmlMessage, themeKey = 'peach', duration = 3500) {
+      const container = document.getElementById('toast-container');
+      const theme = COLOR_THEMES[themeKey] || COLOR_THEMES.peach;
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto rounded-2xl border-2 ${theme.border} bg-white p-4 shadow-xl text-sm text-[#3A3027] flex items-start gap-3 transition-all transform translate-y-0`;
+      toast.innerHTML = `
+        <div class="w-8 h-8 rounded-xl ${theme.bg} flex items-center justify-center flex-shrink-0">✨</div>
+        <div class="flex-1 leading-snug">${htmlMessage}</div>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, duration);
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 10. INICIALIZACIÓN DE LA APLICACIÓN
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderCoverColorGuide();
+      switchView('cover');
+      updateAllUIStats();
+      startNotificationScheduler();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
